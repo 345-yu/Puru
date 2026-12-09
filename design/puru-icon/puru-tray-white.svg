@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Monochrome tray icon: jelly silhouette with the play mark cut out, plus the little hands. -->
+  <defs>
+    <mask id="cut">
+      <rect width="256" height="256" fill="#fff"/>
+      <path d="M108 104 L108 182 L172 143 Z" fill="#000" stroke="#000" stroke-width="20" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <path d="M44 206 C44 110 78 26 128 26 C178 26 212 110 212 206 C212 230 184 240 128 240 C72 240 44 230 44 206 Z" fill="#FFFFFF" mask="url(#cut)"/>
+  <path d="M232 112 q14 22 0 44" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <path d="M24 112 q-14 22 0 44" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+</svg>

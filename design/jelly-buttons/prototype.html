@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Puru 果冻按钮原型</title>
+<style>
+  :root { --bg:#202020; --panel:#2b2b2b; --text:#e8e8e8; --muted:#9a9a9a; --accent:#E8875F; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px "Segoe UI","Microsoft YaHei",sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .stage { display:flex; gap:28px; flex-wrap:wrap; margin-bottom: 24px; }
+  .card { background:var(--panel); border-radius:12px; padding:18px; flex:1 1 400px; }
+  .card h2 { font-size:14px; font-weight:600; margin:0 0 14px; color:var(--muted); }
+
+  /* small widget, as it sits on the taskbar */
+  .taskbar { height:48px; background:#1c1c1c; border-radius:8px; display:flex; align-items:center; padding:0 10px; gap:10px; }
+  .cover { width:36px; height:36px; border-radius:5px; background:linear-gradient(135deg,#7b6cff,#e06c9f); flex:none; }
+  .meta { line-height:1.2; margin-right:auto; }
+  .meta b { display:block; font-size:13px; font-weight:600; }
+  .meta span { font-size:12px; color:var(--muted); }
+  .wbtns { display:flex; }
+  .wbtn { width:32px; height:32px; border:0; padding:0; background:transparent; color:#fff; border-radius:5px; cursor:default; display:grid; place-items:center; }
+  .wbtn:hover { background:#ffffff14; }
+  .wbtn svg { width:16px; height:16px; }
+
+  /* big media flyout */
+  .flyout { height:120px; background:linear-gradient(180deg,#3a3a3a,#2e2e2e); border-radius:10px; display:flex; align-items:center; justify-content:center; gap:12px; }
+  .fbtn { border:0; padding:0; border-radius:999px; background:#ffffff1a; color:#fff; display:grid; place-items:center; cursor:default; }
+  .fbtn.small { width:28px; height:28px; } .fbtn.big { width:32px; height:32px; background:#ffffffe6; color:#222; }
+  .fbtn svg { width:14px; height:14px; }
+
+  .jelly { transform-origin: 50% 100%; will-change: transform; }
+
+  .controls { display:grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; }
+  .row { display:grid; grid-template-columns: 150px 1fr 54px; align-items:center; gap:10px; }
+  .row label { color: var(--muted); }
+  .row output { text-align:right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width:100%; accent-color: var(--accent); }
+  .bar { display:flex; gap:12px; align-items:center; margin: 16px 0 0; flex-wrap: wrap; }
+  .bar button { background:#3a3a3a; color:var(--text); border:1px solid #4a4a4a; border-radius:6px; padding:6px 12px; cursor:pointer; }
+  .bar button.on { border-color: var(--accent); color: var(--accent); }
+  pre { background:#181818; border-radius:8px; padding:12px; color:#cfcfcf; font-size:12px; overflow:auto; margin-top:16px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Puru 果冻按钮 · 可调原型</h1>
+  <p class="sub">把鼠标移到按钮上（按压变胖），按下不放（压扁），松开（两侧往中间收、向上弹，再回弹归位）。拖动下面的滑块调手感。</p>
+
+  <div class="stage">
+    <div class="card">
+      <h2>任务栏小组件（按钮 32×32）</h2>
+      <div class="taskbar">
+        <div class="cover"></div>
+        <div class="meta"><b>等不到的你</b><span>一只白羊</span></div>
+        <div class="wbtns">
+          <button class="wbtn jelly" title="上一首"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M3 2.5a.75.75 0 0 1 1.5 0v11a.75.75 0 0 1-1.5 0zM13 2.9v10.2a.9.9 0 0 1-1.4.75L5.9 9.8a1 1 0 0 1 0-1.6l5.7-4.05A.9.9 0 0 1 13 2.9Z"/></svg></button>
+          <button class="wbtn jelly playpause" title="播放/暂停"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M4 2.5h2.5v11H4zM9.5 2.5H12v11H9.5z"/></svg></button>
+          <button class="wbtn jelly" title="下一首"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M13 2.5a.75.75 0 0 0-1.5 0v11a.75.75 0 0 0 1.5 0zM3 2.9v10.2a.9.9 0 0 0 1.4.75L10.1 9.8a1 1 0 0 0 0-1.6L4.4 4.15A.9.9 0 0 0 3 2.9Z"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>媒体大弹窗（按钮 28 / 32 圆形）</h2>
+      <div class="flyout">
+        <button class="fbtn small jelly"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M3 2.5a.75.75 0 0 1 1.5 0v11a.75.75 0 0 1-1.5 0zM13 2.9v10.2a.9.9 0 0 1-1.4.75L5.9 9.8a1 1 0 0 1 0-1.6l5.7-4.05A.9.9 0 0 1 13 2.9Z"/></svg></button>
+        <button class="fbtn big jelly playpause"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M4 2.5h2.5v11H4zM9.5 2.5H12v11H9.5z"/></svg></button>
+        <button class="fbtn small jelly"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M13 2.5a.75.75 0 0 0-1.5 0v11a.75.75 0 0 0 1.5 0zM3 2.9v10.2a.9.9 0 0 0 1.4.75L10.1 9.8a1 1 0 0 0 0-1.6L4.4 4.15A.9.9 0 0 0 3 2.9Z"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="controls" id="controls"></div>
+    <div class="bar">
+      <button id="slow">慢放 ×4</button>
+      <button id="origin">形变基点：底部</button>
+      <button id="reset">恢复默认</button>
+      <span class="hint">调到满意后，把下面这段参数发给我，我照着写进 Puru。</span>
+    </div>
+    <pre id="params"></pre>
+  </div>
+</main>
+
+<script>
+const DEFAULTS = {
+  hoverFat: 0.08,      // 悬停：横向变胖多少
+  hoverSquash: 0.05,   // 悬停：纵向变矮多少
+  hoverMs: 160,
+  pressFat: 0.18,      // 按下：横向
+  pressSquash: 0.22,   // 按下：纵向压扁
+  pressMs: 90,
+  stretch: 0.14,       // 松开后向上拉长
+  pinch: 0.10,         // 松开后两侧往中间收
+  wobble: 0.40,        // 回弹衰减（越大晃得越久）
+  releaseMs: 460,
+};
+const LABELS = {
+  hoverFat: ['悬停 · 横向变胖', 0, 0.2, 0.01], hoverSquash: ['悬停 · 纵向变矮', 0, 0.2, 0.01], hoverMs: ['悬停 · 时长 ms', 60, 400, 10],
+  pressFat: ['按下 · 横向变胖', 0, 0.4, 0.01], pressSquash: ['按下 · 纵向压扁', 0, 0.4, 0.01], pressMs: ['按下 · 时长 ms', 40, 300, 10],
+  stretch: ['回弹 · 向上拉长', 0, 0.35, 0.01], pinch: ['回弹 · 两侧收窄', 0, 0.3, 0.01], wobble: ['回弹 · 晃动衰减', 0, 0.8, 0.05],
+  releaseMs: ['回弹 · 总时长 ms', 200, 1200, 10],
+};
+let P = { ...DEFAULTS };
+let slow = 1, originBottom = true;
+
+const s = (x, y) => `scale(${x.toFixed(4)}, ${y.toFixed(4)})`;
+const hoverState = () => [1 + P.hoverFat, 1 - P.hoverSquash];
+
+function animateTo(el, frames, ms, easing = 'ease-out') {
+  const from = getComputedStyle(el).transform;
+  el._anim?.cancel();
+  el._anim = el.animate([{ transform: from === 'none' ? 'scale(1,1)' : from }, ...frames.map(f => ({ transform: s(...f.v), offset: f.o, easing: f.e }))],
+    { duration: ms * slow, easing, fill: 'forwards' });
+}
+
+function release(el) {
+  const rest = el.matches(':hover') ? hoverState() : [1, 1];
+  const w = P.wobble;
+  const frames = [
+    { o: 0.30, v: [1 - P.pinch, 1 + P.stretch], e: 'ease-in-out' },          // 两侧收、向上弹
+    { o: 0.55, v: [1 + P.pinch * w, 1 - P.stretch * w], e: 'ease-in-out' },  // 落回略胖
+    { o: 0.78, v: [1 - P.pinch * w * w, 1 + P.stretch * w * w], e: 'ease-in-out' },
+    { o: 1.00, v: rest, e: 'ease-out' },
+  ];
+  animateTo(el, frames, P.releaseMs, 'linear');
+}
+
+document.querySelectorAll('.jelly').forEach(el => {
+  el.addEventListener('pointerenter', () => { if (!el._down) animateTo(el, [{ o: 1, v: hoverState() }], P.hoverMs); });
+  el.addEventListener('pointerleave', () => { if (!el._down) animateTo(el, [{ o: 1, v: [1, 1] }], P.hoverMs); });
+  el.addEventListener('pointerdown', e => {
+    el._down = true;
+    try { el.setPointerCapture(e.pointerId); } catch { /* synthetic events have no capturable pointer */ }
+    animateTo(el, [{ o: 1, v: [1 + P.pressFat, 1 - P.pressSquash] }], P.pressMs);
+  });
+  el.addEventListener('pointerup', () => {
+    el._down = false;
+    if (el.classList.contains('playpause')) togglePlay(el);
+    release(el);
+  });
+});
+
+const PAUSE = 'M4 2.5h2.5v11H4zM9.5 2.5H12v11H9.5z';
+const PLAY = 'M4.5 2.6v10.8a.9.9 0 0 0 1.37.77l8.6-5.4a.9.9 0 0 0 0-1.54l-8.6-5.4A.9.9 0 0 0 4.5 2.6Z';
+function togglePlay(el) { const p = el.querySelector('path'); p.setAttribute('d', p.getAttribute('d') === PAUSE ? PLAY : PAUSE); }
+
+const box = document.getElementById('controls');
+function render() {
+  box.innerHTML = '';
+  for (const [k, [label, min, max, step]] of Object.entries(LABELS)) {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${P[k]}"><output>${P[k]}</output>`;
+    const input = row.querySelector('input'), out = row.querySelector('output');
+    input.addEventListener('input', () => { P[k] = parseFloat(input.value); out.textContent = input.value; showParams(); });
+    box.appendChild(row);
+  }
+  showParams();
+}
+function showParams() { document.getElementById('params').textContent = JSON.stringify({ ...P, origin: originBottom ? 'bottom' : 'center' }, null, 2); }
+document.getElementById('slow').onclick = e => { slow = slow === 1 ? 4 : 1; e.target.classList.toggle('on', slow !== 1); };
+document.getElementById('origin').onclick = e => {
+  originBottom = !originBottom;
+  e.target.textContent = '形变基点：' + (originBottom ? '底部' : '中心');
+  document.querySelectorAll('.jelly').forEach(el => el.style.transformOrigin = originBottom ? '50% 100%' : '50% 50%');
+  showParams();
+};
+document.getElementById('reset').onclick = () => { P = { ...DEFAULTS }; render(); };
+render();
+</script>
+</body>
+</html>

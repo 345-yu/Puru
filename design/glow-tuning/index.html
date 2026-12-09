@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Puru 光斑调参</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font: 13px/1.4 "Segoe UI", "Microsoft YaHei UI", sans-serif; color: #e8e8e8;
+    background: #15191c; display: grid; grid-template-columns: 1fr 340px; height: 100vh;
+  }
+  #stage { position: relative; overflow: hidden; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #panel { overflow-y: auto; background: #1d2226; border-left: 1px solid #2c3338; padding: 12px 14px 20px; }
+  h2 { font-size: 13px; font-weight: 600; margin: 16px 0 6px; color: #9fb4c0; }
+  h2:first-child { margin-top: 0; }
+  .row { display: grid; grid-template-columns: 1fr 56px; align-items: center; gap: 2px 8px; margin: 6px 0; }
+  .row label { grid-column: 1 / 3; color: #c9d1d6; }
+  .row input[type=range] { width: 100%; }
+  .row output { text-align: right; font-variant-numeric: tabular-nums; color: #fff; }
+  .hint { color: #7d8b93; font-size: 12px; margin: 2px 0 0; }
+  .colors { display: flex; gap: 12px; align-items: center; margin: 6px 0; }
+  .colors label { display: flex; gap: 6px; align-items: center; }
+  button {
+    font: inherit; color: #fff; background: #2f6f8f; border: 0; border-radius: 6px;
+    padding: 7px 12px; cursor: pointer; margin: 4px 6px 0 0;
+  }
+  button.secondary { background: #343c42; }
+  #out {
+    width: 100%; height: 150px; margin-top: 8px; font: 12px/1.45 Consolas, monospace;
+    color: #dfe6ea; background: #111518; border: 1px solid #2c3338; border-radius: 6px; padding: 8px; resize: vertical;
+  }
+  #note { position: absolute; left: 16px; bottom: 12px; color: #7d8b93; font-size: 12px; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="note">鼠标在两个组件上移动。浏览器缩放保持 100%：页面 1 px = Puru 里 1 DIP。</div>
+</div>
+<div id="panel">
+  <h2>颜色</h2>
+  <div class="colors">
+    <label>歌曲色 <input type="color" id="song" value="#7fd3e0"></label>
+    <label>背景 <input type="color" id="bg" value="#2a3236"></label>
+  </div>
+
+  <h2>大组件（flyout）</h2>
+  <div id="flyout"></div>
+
+  <h2>小组件（widget）</h2>
+  <div id="widget"></div>
+
+  <h2>共用</h2>
+  <div id="shared"></div>
+
+  <h2>参数</h2>
+  <button id="copy">复制参数</button>
+  <button id="reset" class="secondary">恢复当前版</button>
+  <textarea id="out" readonly></textarea>
+  <p class="hint">调好后点「复制参数」，把文本发给 Claude。</p>
+</div>
+
+<script>
+// Current values in Puru (commit 0c5066a). Units: DIP, alpha 0-255, ms.
+const DEFAULTS = {
+  flyoutRingAlpha: 230, flyoutRingRadius: 60, flyoutRingWidth: 2,
+  flyoutLineAlpha: 96, flyoutGlowAlpha: 107, flyoutGlowRadius: 70, flyoutEdgeDepth: 34,
+  widgetRingAlpha: 255, widgetRingRadius: 48, widgetRingWidth: 1.25,
+  widgetLineAlpha: 51, widgetGlowAlpha: 77, widgetGlowRadius: 40,
+  baseLevel: 0.4, followMs: 80, sigma: 0.4, ringNear: 30, ringFar: 120,
+};
+
+const SLIDERS = {
+  flyout: [
+    ['flyoutRingAlpha', '边框亮斑亮度（最亮处 alpha）', 0, 255, 1],
+    ['flyoutRingRadius', '边框亮斑半径（越大越宽）', 20, 160, 1],
+    ['flyoutRingWidth', '边框线粗细', 0.5, 4, 0.25],
+    ['flyoutGlowAlpha', '往里透的光晕浓度（alpha）', 0, 255, 1],
+    ['flyoutGlowRadius', '往里透的光晕半径', 10, 200, 1],
+    ['flyoutLineAlpha', '接缝边常亮底线（alpha）', 0, 255, 1],
+    ['flyoutEdgeDepth', '接缝边常亮光晕深度', 0, 80, 1],
+  ],
+  widget: [
+    ['widgetRingAlpha', '边框亮斑亮度（最亮处 alpha）', 0, 255, 1],
+    ['widgetRingRadius', '边框亮斑半径', 10, 120, 1],
+    ['widgetRingWidth', '边框线粗细', 0.5, 4, 0.25],
+    ['widgetGlowAlpha', '往里透的光晕浓度（alpha）', 0, 255, 1],
+    ['widgetGlowRadius', '往里透的光晕半径', 10, 120, 1],
+    ['widgetLineAlpha', '接缝边常亮底线（alpha）', 0, 255, 1],
+  ],
+  shared: [
+    ['followMs', '跟随延迟 ms（0 = 贴着鼠标）', 0, 400, 5],
+    ['sigma', '亮斑集中度（小 = 更聚拢的亮点）', 0.15, 0.8, 0.01],
+    ['baseLevel', '接缝边常亮光晕强度（占光晕浓度）', 0, 1, 0.01],
+    ['ringNear', '另一组件：多近时全亮', 0, 120, 1],
+    ['ringFar', '另一组件：多远时熄灭', 20, 300, 1],
+  ],
+};
+
+const P = { ...DEFAULTS };
+const outputs = {};
+for (const [group, list] of Object.entries(SLIDERS)) {
+  const host = document.getElementById(group);
+  for (const [key, label, min, max, step] of list) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<label for="${key}">${label}</label><input type="range" id="${key}" min="${min}" max="${max}" step="${step}"><output></output>`;
+    host.appendChild(row);
+    const input = row.querySelector('input');
+    const out = row.querySelector('output');
+    outputs[key] = { input, out, step };
+    input.value = P[key];
+    input.addEventListener('input', () => { P[key] = parseFloat(input.value); syncText(); });
+  }
+}
+function fmt(key) {
+  const s = outputs[key].step;
+  return s < 1 ? P[key].toFixed(s < 0.1 ? 2 : 2) : String(Math.round(P[key]));
+}
+function syncText() {
+  for (const key of Object.keys(outputs)) outputs[key].out.textContent = fmt(key);
+  const changed = Object.keys(DEFAULTS).filter(k => Math.abs(P[k] - DEFAULTS[k]) > 1e-9);
+  document.getElementById('out').value =
+    `Puru glow tuning\n` +
+    `flyout: ringAlpha ${fmt('flyoutRingAlpha')}, ringRadius ${fmt('flyoutRingRadius')}, ringWidth ${fmt('flyoutRingWidth')}, glowAlpha ${fmt('flyoutGlowAlpha')}, glowRadius ${fmt('flyoutGlowRadius')}, lineAlpha ${fmt('flyoutLineAlpha')}, edgeDepth ${fmt('flyoutEdgeDepth')}\n` +
+    `widget: ringAlpha ${fmt('widgetRingAlpha')}, ringRadius ${fmt('widgetRingRadius')}, ringWidth ${fmt('widgetRingWidth')}, glowAlpha ${fmt('widgetGlowAlpha')}, glowRadius ${fmt('widgetGlowRadius')}, lineAlpha ${fmt('widgetLineAlpha')}\n` +
+    `shared: followMs ${fmt('followMs')}, sigma ${fmt('sigma')}, baseLevel ${fmt('baseLevel')}, ringNear ${fmt('ringNear')}, ringFar ${fmt('ringFar')}\n` +
+    `changed: ${changed.length ? changed.join(', ') : 'none'}`;
+}
+document.getElementById('reset').onclick = () => {
+  Object.assign(P, DEFAULTS);
+  for (const key of Object.keys(outputs)) outputs[key].input.value = P[key];
+  syncText();
+};
+document.getElementById('copy').onclick = async () => {
+  const t = document.getElementById('out');
+  try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand('copy'); }
+  const b = document.getElementById('copy'); b.textContent = '已复制'; setTimeout(() => b.textContent = '复制参数', 1200);
+};
+syncText();
+
+// ---- simulation ------------------------------------------------------------
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const stage = document.getElementById('stage');
+let W = 0, H = 0, dpr = 1;
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = stage.clientWidth; H = stage.clientHeight;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  layout();
+}
+window.addEventListener('resize', resize);
+
+// Sizes measured in Puru (12-08): flyout 328x148, widget 309x40, widget attached above the flyout.
+const flyout = { w: 328, h: 148, corner: 8, seam: 'top' };
+const widget = { w: 309, h: 40, corner: 6, seam: 'bottom' };
+const GAP = 8;
+function layout() {
+  const total = widget.h + GAP + flyout.h;
+  flyout.x = Math.round((W - flyout.w) / 2);
+  flyout.y = Math.round((H - total) / 2) + widget.h + GAP;
+  widget.x = flyout.x + Math.round((flyout.w - widget.w) / 2);
+  widget.y = flyout.y - GAP - widget.h;
+}
+
+let mouse = { x: -1e4, y: -1e4 };
+stage.addEventListener('mousemove', e => { const r = stage.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
+stage.addEventListener('mouseleave', () => { mouse = { x: -1e4, y: -1e4 }; });
+
+const inside = (o, p) => p.x >= o.x && p.x <= o.x + o.w && p.y >= o.y && p.y <= o.y + o.h;
+// hover with the 150 ms leave delay Puru uses while attached
+for (const o of [flyout, widget]) { o.hover = false; o.leftAt = 0; o.fade = 0; o.along = 0; o.fresh = true; o.op = 0; }
+
+function toAlong(x, y, w, h) {
+  if (y <= 0) return x;
+  if (x >= w) return w + y;
+  if (y >= h) return w + h + (w - x);
+  return 2 * w + h + (h - y);
+}
+function fromAlong(s, w, h) {
+  if (s < w) return [s, 0]; s -= w;
+  if (s < h) return [w, s]; s -= h;
+  if (s < w) return [w - s, h]; s -= w;
+  return [0, h - s];
+}
+function profileStops(grad, rgb, alpha) {
+  const n = 7;
+  for (let i = 0; i < n; i++) {
+    const d = i / (n - 1);
+    const v = i === n - 1 ? 0 : Math.exp(-d * d / (2 * P.sigma * P.sigma));
+    grad.addColorStop(d, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(alpha / 255) * v})`);
+  }
+}
+function hexRgb(hex) { const v = parseInt(hex.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
+function roundRect(x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function track(o, k) {
+  // nearest outline point, as in GlowSpot.PlaceRing
+  const px = mouse.x - o.x, py = mouse.y - o.y;
+  let x = Math.min(Math.max(px, 0), o.w), y = Math.min(Math.max(py, 0), o.h);
+  const isInside = x === px && y === py;
+  if (x > 0 && x < o.w && y > 0 && y < o.h) {
+    const l = x, r = o.w - x, t = y, b = o.h - y, m = Math.min(l, r, t, b);
+    if (m === t) y = 0; else if (m === b) y = o.h; else if (m === l) x = 0; else x = o.w;
+  }
+  const target = toAlong(x, y, o.w, o.h);
+  const dist = Math.hypot(px - x, py - y);
+  const per = 2 * (o.w + o.h);
+  if (o.fresh) { o.along = target; o.fresh = false; }
+  else {
+    let d = target - o.along; d -= per * Math.round(d / per);
+    o.along = ((o.along + d * k) % per + per) % per;
+  }
+  const near = Math.min(P.ringNear, P.ringFar - 1);
+  o.op = isInside ? 1 : Math.min(1, Math.max(0, (P.ringFar - dist) / (P.ringFar - near)));
+}
+
+function drawCard(o) {
+  // the component's own backdrop and the window's 1 px border
+  roundRect(o.x, o.y, o.w, o.h, o.corner);
+  ctx.fillStyle = 'rgba(58,66,72,0.92)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1; ctx.stroke();
+}
+function drawDummyContent(o) {
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  if (o === flyout) {
+    roundRect(o.x + 12, o.y + 12, 82, 82, 4); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(o.x + 106, o.y + 20, 110, 12);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(o.x + 106, o.y + 40, 70, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(o.x + 56, o.y + 122, 210, 4);
+  } else {
+    ctx.beginPath(); ctx.arc(o.x + 22, o.y + 20, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(o.x + 44, o.y + 10, 110, 9);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(o.x + 44, o.y + 23, 60, 8);
+  }
+}
+function drawLight(o, rgb, isFlyout) {
+  if (o.fade <= 0.001) return;
+  const inset = isFlyout ? 1 : 0;
+  const ringW = isFlyout ? P.flyoutRingWidth : P.widgetRingWidth;
+  const ringA = isFlyout ? P.flyoutRingAlpha : P.widgetRingAlpha;
+  const ringR = isFlyout ? P.flyoutRingRadius : P.widgetRingRadius;
+  const glowA = isFlyout ? P.flyoutGlowAlpha : P.widgetGlowAlpha;
+  const glowR = isFlyout ? P.flyoutGlowRadius : P.widgetGlowRadius;
+  const lineA = isFlyout ? P.flyoutLineAlpha : P.widgetLineAlpha;
+  const edgeDepth = isFlyout ? P.flyoutEdgeDepth : o.h * 0.55;
+  const [cx, cy] = fromAlong(o.along, o.w, o.h);
+  const sx = o.x + cx, sy = o.y + cy;
+
+  ctx.save();
+  ctx.globalAlpha = o.fade;
+  roundRect(o.x, o.y, o.w, o.h, o.corner); ctx.clip();
+
+  // even glow on the seam edge
+  const top = o.seam === 'top';
+  const eg = ctx.createLinearGradient(0, top ? o.y : o.y + o.h, 0, top ? o.y + edgeDepth : o.y + o.h - edgeDepth);
+  eg.addColorStop(0, `rgba(${rgb},${(glowA * P.baseLevel) / 255})`);
+  eg.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = eg; ctx.fillRect(o.x, o.y, o.w, o.h);
+
+  // glow reaching in from the spot
+  ctx.globalAlpha = o.fade * o.op;
+  const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, glowR);
+  profileStops(sg, rgb.split(','), glowA);
+  ctx.fillStyle = sg; ctx.fillRect(o.x, o.y, o.w, o.h);
+
+  // even line on the seam edge
+  ctx.globalAlpha = o.fade;
+  const lw = isFlyout ? 2 : 1.25;
+  ctx.fillStyle = `rgba(${rgb},${lineA / 255})`;
+  ctx.fillRect(o.x + inset, top ? o.y + inset : o.y + o.h - inset - lw, o.w - 2 * inset, lw);
+
+  // outline lit near the pointer
+  ctx.globalAlpha = o.fade * o.op;
+  const rg = ctx.createRadialGradient(sx, sy, 0, sx, sy, ringR);
+  profileStops(rg, rgb.split(','), ringA);
+  ctx.strokeStyle = rg; ctx.lineWidth = ringW;
+  const off = inset + ringW / 2;
+  roundRect(o.x + off, o.y + off, o.w - 2 * off, o.h - 2 * off, o.corner - off);
+  ctx.stroke();
+  ctx.restore();
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = now - last; last = now;
+  const k = P.followMs <= 0 ? 1 : 1 - Math.exp(-dt / P.followMs);
+
+  for (const o of [flyout, widget]) {
+    const h = inside(o, mouse);
+    if (h) { o.hover = true; o.leftAt = 0; }
+    else if (o.hover) { if (!o.leftAt) o.leftAt = now; if (now - o.leftAt > 150) o.hover = false; }
+  }
+  const on = flyout.hover || widget.hover; // attached: hovering either lights both
+  for (const o of [flyout, widget]) {
+    if (on && o.fade === 0) o.fresh = true;
+    const target = on ? 1 : 0;
+    o.fade += (target - o.fade) * (1 - Math.exp(-dt / 70)); // ~200 ms fade like Puru
+    if (Math.abs(o.fade - target) < 0.002) o.fade = target;
+    if (on) track(o, k);
+  }
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bg = document.getElementById('bg').value;
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const rgb = hexRgb(document.getElementById('song').value).join(',');
+  for (const o of [widget, flyout]) {
+    drawCard(o);
+    drawLight(o, rgb, o === flyout);
+    drawDummyContent(o);
+  }
+  requestAnimationFrame(frame);
+}
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
