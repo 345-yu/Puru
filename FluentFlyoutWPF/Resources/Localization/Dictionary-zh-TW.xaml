@@ -76,8 +76,7 @@
     <system:String x:Key="NativeExperienceInfo">為了享受原生 Windows 11 體驗，設定應保持預設值。</system:String>
     <system:String x:Key="DisableOnFullscreenTitle">若偵測到 DirectX 全螢幕程式，停用彈出視窗</system:String>
     <system:String x:Key="DisableOnFullscreenDescription">防止彈出視窗顯示時，DirectX 獨佔全螢幕遊戲被最小化</system:String>
-    <system:String x:Key="EnjoyingAppText" xml:space="preserve">喜歡這款應用程式嗎？在 GitHub 上加星，
-或在 Microsoft Store 留下評論！</system:String>
+    <system:String x:Key="EnjoyingAppText" xml:space="preserve">喜歡 Puru 嗎？歡迎在 GitHub 倉庫加個星！</system:String>
     <system:String x:Key="GitHubRepoLink">GitHub 儲存庫</system:String>
     <system:String x:Key="CloseButton">關閉</system:String>
     <system:String x:Key="AppLanguageTitle">應用程式語言</system:String>

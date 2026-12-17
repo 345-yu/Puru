@@ -285,7 +285,7 @@
             LeftClick="nIcon_LeftClick" FocusOnLeftClick="False"
             x:Name="nIcon"
             MenuOnRightClick="True"
-            TooltipText="FluentFlyout"
+            TooltipText="Puru"
             Icon="/Resources/Puru.ico"
             Margin="0,127,0,114" Visibility="Collapsed">
             <tray:NotifyIcon.Menu>

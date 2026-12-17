@@ -273,8 +273,7 @@ Note: As an open-source project, these features are also available for free via 
     <System:String x:Key="AboutPremiumTitle">About Premium</System:String>
     <System:String x:Key="AboutOpenSourceLicensesTitle">Open Source Licenses</System:String>
     <System:String x:Key="AboutOpenSourceLicensesDescription">Puru is built with the following open source packages:</System:String>
-    <System:String x:Key="EnjoyingAppText" xml:space="preserve">Enjoying the app? Star it on GitHub,
-or leave a review on Microsoft Store!</System:String>
+    <System:String x:Key="EnjoyingAppText" xml:space="preserve">Enjoying Puru? Star it on GitHub!</System:String>
     <System:String x:Key="GitHubRepoLink">GitHub Repository</System:String>
     <System:String x:Key="SponsorMeLink">Sponsor me</System:String>
     <System:String x:Key="BuyMeCoffeeLink">Buy me a coffee</System:String>

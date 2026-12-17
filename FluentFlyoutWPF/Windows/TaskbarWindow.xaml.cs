@@ -138,6 +138,7 @@ public partial class TaskbarWindow : Window
         base.OnSourceInitialized(e);
         HwndSource source = (HwndSource)PresentationSource.FromDependencyObject(this);
         source.AddHook(WindowProc);
+        MinimizedWindowHider.Attach(this, "Taskbar widget", onRestored: UpdatePosition);
     }
 
     private IntPtr WindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -390,6 +391,10 @@ on_error:
             return;
         }
 
+        // Minimized by another program: it stays hidden, and is placed again once restored
+        if (MinimizedWindowHider.IsMinimized(this))
+            return;
+
         // Don't fight the user while the widget is being dragged, or while the flyout drags it along
         if (_dragging || _springActive || (_placement?.Attach != null && _mainWindow?.IsFlyoutDragging == true))
             return;
@@ -469,6 +474,10 @@ on_error:
     /// use the last measured taskbar thickness. Used when following the flyout and for the flip animation.</param>
     private void CalculateAndSetPosition(IntPtr taskbarHandle, IntPtr taskbarWindowHandle, bool isMainTaskbarSelected, bool fast = false)
     {
+        // Moving a minimized window would bring its leftover strip back on screen
+        if (IsIconic(taskbarWindowHandle))
+            return;
+
         // Prevent overlapping updates - if a previous update is still running
         // (e.g. waiting for an automation query timeout), skip this tick.
         if (_positionUpdateInProgress)
@@ -1580,7 +1589,7 @@ on_error:
         if (_mainWindow == null)
             return false;
         IntPtr h = new WindowInteropHelper(_mainWindow).Handle;
-        if (h == IntPtr.Zero || !IsWindowVisible(h) || _mainWindow.Opacity < 0.99)
+        if (h == IntPtr.Zero || !IsWindowVisible(h) || IsIconic(h) || _mainWindow.Opacity < 0.99)
             return false;
         return GetWindowRect(h, out rect);
     }

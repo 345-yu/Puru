@@ -31,7 +31,7 @@
 
 		<ui:TitleBar
             x:Name="TitleBar"
-            Title="FluentFlyout"
+            Title="Puru"
             Grid.Row="0"
             Panel.ZIndex="1"
 			HorizontalContentAlignment="Center"

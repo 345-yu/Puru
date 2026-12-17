@@ -9,7 +9,7 @@
     xmlns:fluentflyoutcontrols="clr-namespace:FluentFlyout.Controls"
     xmlns:settings="clr-namespace:FluentFlyout.Classes.Settings"
     xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels"
-    Title="Welcome to FluentFlyout"
+    Title="Welcome to Puru"
 	Icon="/Resources/Puru.ico"
     Width="900"
     Height="600"

@@ -71,8 +71,7 @@
     <system:String x:Key="Win11TrayIconDescription">使用符合 Windows 11 视觉样式的托盘图标（切换来刷新主题）</system:String>
     <system:String x:Key="AnimationSettingsTitle">过渡动画设置</system:String>
     <system:String x:Key="AnimationSettingsDescription">根据你的喜好调整过渡动画效果</system:String>
-    <system:String x:Key="EnjoyingAppText" xml:space="preserve">喜欢这个应用吗？请在 GitHub 上点个 Star，
-或者在 Microsoft Store 里留下评价！</system:String>
+    <system:String x:Key="EnjoyingAppText" xml:space="preserve">喜欢 Puru 吗？欢迎在 GitHub 仓库点个 Star！</system:String>
     <system:String x:Key="AnimationEasingStyleTitle">动画缓动曲线类别</system:String>
     <system:String x:Key="AnimationDurationScaleTitle">动画速度</system:String>
     <system:String x:Key="AnimationDurationScaleDescription">加快或减慢浮窗过渡动画的速度（默认：1x）</system:String>

@@ -134,7 +134,21 @@ public partial class MainWindow : MicaWindow
                     while (true)
                     {
                         settingsEvent.WaitOne();
-                        Application.Current.Dispatcher.Invoke(() => { SettingsWindow.ShowInstance(); });
+
+                        // Fork: two autostart entries start Puru twice at login, and the second start must
+                        // not open the settings. Starting Puru by hand this early is rare.
+                        var uptime = DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime;
+                        if (uptime < TimeSpan.FromSeconds(30))
+                        {
+                            Logger.Info("Puru started again {Seconds:F0} s after launch (autostart twice?): settings not opened", uptime.TotalSeconds);
+                            continue;
+                        }
+
+                        Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            RestoreMinimizedWindows();
+                            SettingsWindow.ShowInstance();
+                        });
                     }
                 }
             }
@@ -2249,6 +2263,7 @@ public partial class MainWindow : MicaWindow
             if (source != null)
             {
                 source.AddHook(WndProc);
+                MinimizedWindowHider.Attach(this, "Media flyout");
             }
         }
         catch (Exception ex)
@@ -2309,8 +2324,19 @@ public partial class MainWindow : MicaWindow
         }
     }
 
+    /// <summary>
+    /// Fork: the way back if the program that minimized the flyout or the widget never restores them.
+    /// Used by the tray icon and by starting Puru again.
+    /// </summary>
+    private void RestoreMinimizedWindows()
+    {
+        MinimizedWindowHider.Restore(this);
+        MinimizedWindowHider.Restore(taskbarWindow);
+    }
+
     private void nIcon_LeftClick(Wpf.Ui.Tray.Controls.NotifyIcon sender, RoutedEventArgs e) // change the behavior of the tray icon
     {
+        RestoreMinimizedWindows();
         if (SettingsManager.Current.NIconLeftClick == 0)
         {
             openSettings(sender, e);

@@ -5,6 +5,7 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels"
+      xmlns:puru="clr-namespace:FluentFlyoutWPF.Classes"
       xmlns:fluentflyoutcontrols="clr-namespace:FluentFlyout.Controls"
       mc:Ignorable="d"
       d:DesignHeight="1200" d:DesignWidth="600"
@@ -20,7 +21,8 @@
         </StackPanel>
 
         <TextBlock Text="{DynamicResource HomeTitle}" FontSize="24" FontWeight="SemiBold" Margin="0,36,0,12" />
-        <StackPanel Orientation="Horizontal">
+        <!-- Puru: update checks are off and the changelog is upstream's, so the update card and status stay hidden -->
+        <StackPanel Orientation="Horizontal" Visibility="Collapsed">
             <ui:Button x:Name="ViewUpdatesButton" Appearance="Transparent" Padding="0,0,16,0" BorderBrush="Transparent" Margin="0,0,16,16" Click="ViewUpdates_Click">
                 <StackPanel Orientation="Horizontal">
                     <Border CornerRadius="8" ClipToBounds="True" Width="200" Height="98" Margin="0,0,16,0">
@@ -248,7 +250,7 @@
         </Grid>
 
         <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-            <ui:Button x:Name="ViewMicrosoftStoreButton" Tag="Indexable" Appearance="Transparent" Padding="16,4,16,0" Height="56" BorderBrush="Transparent" Margin="0,0,8,0" Click="ViewMicrosoftStore_Click">
+            <ui:Button x:Name="ViewMicrosoftStoreButton" Visibility="Collapsed" Appearance="Transparent" Padding="16,4,16,0" Height="56" BorderBrush="Transparent" Margin="0,0,8,0" Click="ViewMicrosoftStore_Click">
                 <StackPanel Orientation="Horizontal">
                     <StackPanel Orientation="Vertical" VerticalAlignment="Center">
                         <ui:SymbolIcon Symbol="StoreMicrosoft20" FontSize="18" Filled="False" />
@@ -344,7 +346,7 @@
                 <StackPanel Orientation="Vertical" VerticalAlignment="Center">
                     <TextBlock Text="{DynamicResource EnjoyingAppText}" HorizontalAlignment="Center" FontSize="12" Opacity="0.5" VerticalAlignment="Center" Margin="4,0,12,0" />
                 </StackPanel>
-                <ui:Anchor Appearance="Transparent" Content="{DynamicResource GitHubRepoLink}" Icon="{ui:SymbolIcon Open24}" NavigateUri="https://github.com/unchihugo/FluentFlyout" />
+                <ui:Anchor Appearance="Transparent" Content="{DynamicResource GitHubRepoLink}" Icon="{ui:SymbolIcon Open24}" NavigateUri="{x:Static puru:AppIdentity.RepoUrl}" />
             </StackPanel>
         </DockPanel>
     </StackPanel>
